@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.abc.jxc.Dao.UserInterface">
+
+    <insert id="add">
+        insert into jxc_user(id_,account_,name_,password_,email_,is_admin,remark_,photo_,birthday_,createtime_)
+        values(#{userId},#{account},#{name},#{password},#{email},#{isAdmin},#{remark},#{photo},#{birthday},#{createTime})
+    </insert>
+
+    <delete id="delete">
+        delete from jxc_user where id_=#{userId}
+    </delete>
+    <update id="edit">
+        update jxc_user set name_=#{name},account_=#{account},email_=#{email}
+        where id_=#{userId}
+    </update>
+
+    <resultMap id="res" type="User">
+        <id column="id_" property="userId"/>
+        <result column="name_" property="name"/>
+        <result column="account_" property="account"/>
+        <result column="password_" property="password"/>
+        <result column="email_" property="email"/>
+        <result column="is_admin" property="isAdmin"/>
+        <result column="remark_" property="remark"/>
+        <result column="photo_" property="photo"/>
+        <result column="birthday_" property="birthday"/>
+        <result column="createtime_" property="createTime"/>
+    </resultMap>
+
+    <sql id="common">
+        <where>
+            <if test="user.name!='' and user.name!=null">
+                name_ like '%${user.name}%'
+            </if>
+        </where>
+    </sql>
+
+    <select id="query" resultMap="res">
+        select * from jxc_user
+        <include refid="common"></include>
+        limit #{roleparm.start},#{roleparm.pageSize}
+    </select>
+    <select id="queryCount" resultType="long">
+        select count(*) from jxc_user
+        <include refid="common"></include>
+    </select>
+    <select id="selectUser" resultMap="res">
+        select * from jxc_user where
+        account_=#{account} and password_=#{password}
+    </select>
+    <select id="selectById" resultMap="res">
+        select * from jxc_user where
+        id_=#{userId}
+    </select>
+
+    <update id="updatePassword">
+        update jxc_user set password_=#{password}
+        where id_=#{userId}
+    </update>
+</mapper>

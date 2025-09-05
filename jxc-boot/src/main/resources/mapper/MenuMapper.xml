@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.abc.jxc.Dao.MenuInterface">
+
+    <insert id="add">
+        insert into jxc_menu(text_,icon_,url_,type_,pid_,order_,flag_,code_,name_,path_)
+        values(#{text},#{icon},#{url},#{type},#{pid},#{order},#{flag},#{code},#{name},#{path})
+    </insert>
+    <update id="edit">
+        update jxc_menu set order_=#{order},text_=#{text},icon_=#{icon},url_=#{url},type_=#{type},pid_=#{pid},flag_=#{flag},code_=#{code},name_=#{name},path_=#{path}
+        where id_=#{menuId}
+    </update>
+    <delete id="delete">
+        delete from jxc_menu where id_=#{menuId}
+    </delete>
+
+    <resultMap id="res" type="Menu">
+        <id column="id_" property="menuId"/>
+        <result column="text_" property="text"/>
+        <result column="icon_" property="icon"/>
+        <result column="url_" property="url"/>
+        <result column="type_" property="type"/>
+        <result column="pid_" property="pid"/>
+        <result column="order_" property="order"/>
+        <result column="flag_" property="flag"/>
+        <result column="code_" property="code"/>
+        <result column="name_" property="name"/>
+        <result column="path_" property="path"/>
+    </resultMap>
+
+    <select id="listAllOrderByAsc" resultMap="res">
+        select * from jxc_menu order by `order_` ASC
+    </select>
+    <select id="selectParentMenus" resultMap="res">
+        SELECT * FROM jxc_menu
+        WHERE type_ IN ('0', '1')
+        ORDER BY `order_` ASC
+    </select>
+    <select id="list" resultMap="res">
+        select * from jxc_menu where pid_ = #{menuId}
+    </select>
+    <select id="getMenuByUserId" resultMap="res">
+        SELECT DISTINCT m.* FROM jxc_role_user AS ru
+        LEFT JOIN jxc_role AS r ON ru.`role_id` = r.`id_`
+        LEFT JOIN jxc_menu_role AS mr ON r.`id_` = mr.`role_id`
+        LEFT JOIN jxc_menu AS m ON mr.`menu_id` = m.`id_`
+        WHERE ru.`user_id` = #{userId}
+        ORDER BY m.`order_` ASC
+    </select>
+    <select id="getMenuByRoleId" resultMap="res">
+        SELECT m.* FROM jxc_menu_role AS mr,jxc_menu AS m
+        WHERE mr.`menu_id` = m.`id_`
+        AND mr.`role_id` = #{id}
+        ORDER BY m.`order_` ASC
+    </select>
+    <select id="listAll" resultMap="res">
+        select * from jxc_menu
+    </select>
+</mapper>

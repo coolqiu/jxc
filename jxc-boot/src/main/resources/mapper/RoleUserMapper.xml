@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.abc.jxc.Dao.RoleUserInterface">
+
+    <insert id="saveBatch">
+        INSERT INTO jxc_role_user(user_id,role_id)
+        values(#{userId}, #{id})
+    </insert>
+    <delete id="remove">
+        delete from jxc_role_user where user_id=#{userId}
+    </delete>
+
+    <resultMap id="res" type="RoleUser">
+        <id column="id_" property="roleUserId"/>
+        <result column="user_id" property="userId"/>
+        <result column="role_id" property="id"/>
+    </resultMap>
+
+    <select id="getRoleIds" resultMap="res">
+        SELECT role_id
+        FROM jxc_role_user
+        WHERE user_id = #{userId}
+    </select>
+
+</mapper>
