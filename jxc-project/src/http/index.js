@@ -37,65 +37,71 @@ class Http{
         if(res.data.code == 200){ 
           return res.data
         }else{ 
-          ElMessage.error(res.data.msg || '接口报错')
-          return Promise.reject(res.data.msg || '接口报错')
+          // Show detailed error message from backend
+          const errorMsg = res.data.msg || res.data.message || '接口报错'
+          ElMessage.error(errorMsg)
+          return Promise.reject(res.data)
         }
       }),
       (error)=>{ 
         console.log('进入错误')
         error.data = {}
+        
+        // Try to get detailed error message from backend first
+        const backendMessage = error?.response?.data?.msg || error?.response?.data?.message
+        
         if(error && error.response) {
           switch (error.response.status) { 
             case 400: 
-              error.data.msg = '错误请求'
+              error.data.msg = backendMessage || '错误请求'
               ElMessage.error(error.data.msg)
               break
             case 401: 
-              error.data.msg = '未授权，请重新登录'
+              error.data.msg = backendMessage || '未授权，请重新登录'
               ElMessage.error(error.data.msg)
               break
             case 403: 
-              error.data.msg = '拒绝访问'
+              error.data.msg = backendMessage || '拒绝访问'
               ElMessage.error(error.data.msg)
               break
             case 404: 
-              error.data.msg = '请求错误，未找到接口'
+              error.data.msg = backendMessage || '请求错误，未找到接口'
               ElMessage.error(error.data.msg)
               break
             case 405: 
-              error.data.msg = '请求方法未允许'
+              error.data.msg = backendMessage || '请求方法未允许'
               ElMessage.error(error.data.msg)
               break
             case 408: 
-              error.data.msg = '请求超时'
+              error.data.msg = backendMessage || '请求超时'
               ElMessage.error(error.data.msg)
               break
             case 500: 
-              error.data.msg = '后台接口出错'
+              error.data.msg = backendMessage || '后台接口出错'
               ElMessage.error(error.data.msg)
               break
             case 501: 
-              error.data.msg = '网络未实现'
+              error.data.msg = backendMessage || '网络未实现'
               ElMessage.error(error.data.msg)
               break
             case 502: 
-              error.data.msg = '网络错误'
+              error.data.msg = backendMessage || '网络错误'
               ElMessage.error(error.data.msg)
               break
             case 503: 
-              error.data.msg = '服务不可用'
+              error.data.msg = backendMessage || '服务不可用'
               ElMessage.error(error.data.msg)
               break
             case 504: 
-              error.data.msg = '网络超时'
+              error.data.msg = backendMessage || '网络超时'
               ElMessage.error(error.data.msg)
               break
             case 505: 
-              error.data.msg = 'http版本不支持该请求'
+              error.data.msg = backendMessage || 'http版本不支持该请求'
               ElMessage.error(error.data.msg)
               break
             default:
-              error.data.msg = `连接错误${error.response.status}`
+              error.data.msg = backendMessage || `连接错误${error.response.status}`
               ElMessage.error(error.data.msg)
           }
         } else {

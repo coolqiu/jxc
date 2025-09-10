@@ -93,7 +93,7 @@
           <el-row :gutter="20">
             <el-col :span="12" :offset="0">
               <el-form-item label="菜单序号" prop="order">
-                <el-input v-model="addModel.order"></el-input>
+                <el-input-number v-model="addModel.order" :min="0" :max="9999" controls-position="right"></el-input-number>
               </el-form-item>
             </el-col>
             <el-col :span="12" :offset="0">
@@ -128,20 +128,74 @@ import { getParentApi,addApi,listApi,editApi,deleteApi } from '@/api/menu'
 import { ElMessage } from 'element-plus'
 import useInstance from '@/hooks/useInstance'
 
+// Validation functions
+const validateIcon = (rule, value, callback) => {
+  if (!value) {
+    callback(new Error('请输入菜单图标'))
+    return
+  }
+  // Basic icon name validation - check if it contains valid characters
+  const iconPattern = /^[a-zA-Z][a-zA-Z0-9-_]*$/
+  if (!iconPattern.test(value)) {
+    callback(new Error('图标名称格式不正确，应以字母开头，只包含字母、数字、短横线和下划线'))
+    return
+  }
+  callback()
+}
+
+const validateComponentPath = (rule, value, callback) => {
+  if (!value) {
+    callback(new Error('请输入组件路径'))
+    return
+  }
+  // Validate component path format
+  const pathPattern = /^[a-zA-Z0-9/_.-]+\.vue$/
+  if (!pathPattern.test(value)) {
+    callback(new Error('组件路径格式不正确，应为相对路径且以.vue结尾'))
+    return
+  }
+  callback()
+}
+
+const validateRouterPath = (rule, value, callback) => {
+  if (!value) {
+    callback(new Error('请输入路由地址'))
+    return
+  }
+  // Router path should start with /
+  if (!value.startsWith('/')) {
+    callback(new Error('路由地址应以 / 开头'))
+    return
+  }
+  callback()
+}
+
 const treeSelectRef = ref()
 const tableList = ref([])
 const getList = async() => { 
-  let res = await listApi()
-  if(res && res.code == 200) { 
-    tableList.value = res.data
+  try {
+    let res = await listApi()
+    if(res && res.code == 200) { 
+      tableList.value = res.data
+    }
+  } catch (error) {
+    const errorMsg = error?.response?.data?.msg || error?.data?.msg || error?.msg || '获取菜单列表失败'
+    ElMessage.error(errorMsg)
+    console.error('获取菜单列表失败:', error)
   }
 }
 
 const treeList = ref([])
 const getParent = async() => { 
-  let res = await getParentApi()
-  if(res && res.code == 200){
-    treeList.value = res.data
+  try {
+    let res = await getParentApi()
+    if(res && res.code == 200){
+      treeList.value = res.data
+    }
+  } catch (error) {
+    const errorMsg = error?.response?.data?.msg || error?.data?.msg || error?.msg || '获取父级菜单失败'
+    ElMessage.error(errorMsg)
+    console.error('获取父级菜单失败:', error)
   }
 }
 
@@ -153,7 +207,7 @@ const addModel = reactive({
   icon: '',
   url: '',
   type: '',
-  order: '',
+  order: null, // Changed to number to match backend Integer type
   flag: '',
   code: '',
   name: '',
@@ -182,23 +236,20 @@ const rules = reactive({
     }
   ],
   icon: [
-    { 
-      required: true, 
-      message: '请输入菜单图标', 
-      trigger: ['blur', 'change'] 
-    }
+    { validator: validateIcon, trigger: ['blur', 'change'] }
   ],
   url: [
-    { 
-      required: true, 
-      message: '请输入组件路径', 
-      trigger: ['blur', 'change'] 
-    }
+    { validator: validateComponentPath, trigger: ['blur', 'change'] }
   ],
   order: [
     { 
       required: true, 
       message: '请输入菜单序号', 
+      trigger: ['blur', 'change'] 
+    },
+    { 
+      type: 'number', 
+      message: '菜单序号必须为数字', 
       trigger: ['blur', 'change'] 
     }
   ],
@@ -217,11 +268,7 @@ const rules = reactive({
     }
   ],
   path: [
-    { 
-      required: true, 
-      message: '请输入路由地址', 
-      trigger: ['blur', 'change'] 
-    }
+    { validator: validateRouterPath, trigger: ['blur', 'change'] }
   ]
 })
 
@@ -253,16 +300,29 @@ const commit = () => {
     if(valid) { 
       console.log('验证通过')
       console.log(addModel)
-      let res = null
-      if(tags.value == '0'){
-        res = await addApi(addModel)
-      }else{ 
-        res = await editApi(addModel)
+      
+      // Convert order to number if it's a string
+      if (typeof addModel.order === 'string' && addModel.order !== '') {
+        addModel.order = parseInt(addModel.order)
       }
-      if(res && res.code == 200) { 
-        ElMessage.success(res.data.msg || '添加成功')
-        getList()
-        onClose()
+      
+      let res = null
+      try {
+        if(tags.value == '0'){
+          res = await addApi(addModel)
+        }else{ 
+          res = await editApi(addModel)
+        }
+        if(res && res.code == 200) { 
+          ElMessage.success(res.msg || '操作成功')
+          getList()
+          onClose()
+        }
+      } catch (error) {
+        // Show detailed error message from backend
+        const errorMsg = error?.response?.data?.msg || error?.data?.msg || error?.msg || '操作失败，请稍后重试'
+        ElMessage.error(errorMsg)
+        console.error('操作失败:', error)
       }
     }
   })
@@ -270,13 +330,33 @@ const commit = () => {
 const { global } = useInstance()
 const deleteBtn = async(row) => { 
   console.log(row)
+  
+  // Add boundary condition checks
+  if (!row || !row.menuId) {
+    ElMessage.error('无效的菜单数据')
+    return
+  }
+  
+  // Check if menu has children before deleting
+  if (row.children && row.children.length > 0) {
+    ElMessage.error('该菜单下有子菜单，请先删除子菜单')
+    return
+  }
+  
   const confirm = await global.$myconfirm('是否删除该数据?')
   if(confirm){
-    const res = await deleteApi(row)
-    if(res && res.code == 200){
-      ElMessage.success(res.data.msg || '删除成功')
-      getList()
-      onClose()
+    try {
+      const res = await deleteApi(row)
+      if(res && res.code == 200){
+        ElMessage.success(res.msg || '删除成功')
+        getList()
+        onClose()
+      }
+    } catch (error) {
+      // Show detailed error message from backend
+      const errorMsg = error?.response?.data?.msg || error?.data?.msg || error?.msg || '删除失败，请稍后重试'
+      ElMessage.error(errorMsg)
+      console.error('删除失败:', error)
     }
   }
 }
