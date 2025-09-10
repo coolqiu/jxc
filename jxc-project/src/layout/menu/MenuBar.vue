@@ -9,7 +9,11 @@
     background-color="#304156"
     router
   >
-    <MenuItem :menuList="menuList"></MenuItem>
+    <MenuItem :menuList="menuList" v-if="menuList && menuList.length > 0"></MenuItem>
+    <div v-else style="text-align: center; color: #8c939d; padding: 20px;">
+      <el-icon><Loading /></el-icon>
+      <div>菜单加载中...</div>
+    </div>
   </el-menu>
 </template>
 
@@ -19,6 +23,7 @@ import { menuStore } from '@/store/menu/index'
 import { useRoute} from 'vue-router'
 import MenuItem from './MenuItem.vue'
 import MenuLogo from './MenuLogo.vue'
+import { Loading } from '@element-plus/icons-vue'
 
 const store = menuStore()
 const isCollapse = computed(() => {
