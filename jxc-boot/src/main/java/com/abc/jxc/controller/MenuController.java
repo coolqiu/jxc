@@ -57,10 +57,13 @@ public class MenuController {
     }
 
     @RequestMapping("/getMenuList")
-    public ResultUtils getMenuList(String userId){
+    public ResultUtils getMenuList(@org.springframework.web.bind.annotation.RequestParam("userId") String userId){
         User user = userService.selectById(userId);
+        if(user == null){
+            return ResultUtils.error(500, "用户不存在，userId=" + userId);
+        }
         List<Menu> menuList = null;
-        if(StringUtils.hasLength(user.getIsAdmin()) && "1".equals(user.getIsAdmin())){
+        if(StringUtils.hasLength(user.isAdmin) && "1".equals(user.isAdmin)){
             menuList = menuService.listAll();
         }else{
             menuList = menuService.getMenuByUserId(userId);
@@ -68,7 +71,7 @@ public class MenuController {
         List<Menu> collect = new ArrayList<>();
         if (menuList != null) {
             for (Menu item : menuList) {
-                if (item != null && StringUtils.hasLength(item.getType()) && "2".equals(item.getType())) {
+                if (item != null && StringUtils.hasLength(item.type) && !"2".equals(item.type)) {
                     collect.add(item);
                 }
             }

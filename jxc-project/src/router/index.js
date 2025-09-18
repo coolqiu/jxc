@@ -12,6 +12,7 @@ const router = createRouter({
     {
       path:'/',
       component: Layout,
+      children:[]
     }
   ]
 })

@@ -6,72 +6,55 @@ import Center from '@/layout/center/index.vue'
 const modules = import.meta.glob('../../views/**/*.vue')
 
 export const menuStore = defineStore('menuStore', {
-  state: () => {
-    return {
-      collapse: false,
-      menuList: [
-        { 
-          path: '/dashboard',
-          component: () => import('@/views/dashboard/index.vue'),
-          name: 'dashboard',
-          meta: { 
-            title: '首页',
-            icon: '#icondashboard',
-            roles: ['sys:dashboard']
-          }
-        }
-      ]
-    }
-  },
+  state: () => ({
+    collapse: false,
+    menuList: []
+  }),
   getters: {
-    getCollapse(state){
+    getCollapse(state) {
       return state.collapse
     },
-    getMenu(state){
+    getMenu(state) {
       return state.menuList
     }
   },
   actions: {
-    setCollapse(collapse){
+    setCollapse(collapse) {
       this.collapse = collapse
     },
-    getMenuList(router,userId){
-      return new Promise((resolve, reject) => { 
-        getMenuListApi(userId).then(res=>{ 
-          let accessRouter;
-          if(res && res.code == 200){ 
-            accessRouter = generateRoute(res.data,router)
-            this.menuList = this.menuList.concat(accessRouter)
-          }
-          resolve(this.menuList)
-        }).catch(error=>{ 
-          reject(error)
-        })
-      })
+    async getMenuList(router, userId) {
+      try {
+        const res = await getMenuListApi(userId)
+        if (res && res.code == 200) {
+          const accessRouter = generateRoute(res.data, router)
+          this.menuList = accessRouter
+        }
+        return this.menuList
+      } catch (error) {
+        this.menuList = []
+        return []
+      }
     }
   }
 })
-export function generateRoute(routes,router) { 
-  const res = [];
-  routes.forEach(route => { 
+
+export function generateRoute(routes, router) {
+  const res = []
+  routes.forEach(route => {
     const tmp = { ...route }
     const component = tmp.component
-    if(route.component){
-      if(component == 'Layout'){
-        tmp.component = Layout;
-      }else{
+    if (route.component) {
+      if (component === 'Layout') {
+        tmp.component = Layout
+      } else {
         tmp.component = modules[`../../${component}`]
       }
     }
-    if(tmp.children && tmp.children.length > 0){
-      if(route.component != 'Layout'){
-        tmp.children = Center
-      }
-      tmp.children = generateRoute(tmp.children,router)
+    if (tmp.children && Array.isArray(tmp.children) && tmp.children.length > 0) {
+      tmp.children = generateRoute(tmp.children, router)
     }
     res.push(tmp)
-    router.addRoute(tmp)
-  });
+    if (router) router.addRoute(tmp)
+  })
   return res
 }
-

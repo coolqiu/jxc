@@ -15,6 +15,6 @@ export const editApi = (parm)=>{
 export const deleteApi = (parm)=>{
   return http.post('/menu/delete',parm)
 }
-export const getMenuListApi = (parm)=>{
-  return http.get('/menu/getMenuList',parm)
+export const getMenuListApi = (userId) => {
+  return http.get('/menu/getMenuList', { userId })
 }

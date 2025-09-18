@@ -7,6 +7,9 @@ import java.time.LocalDateTime;
 
 @Data
 public class User {
+    public String getIsAdmin() {
+        return this.isAdmin;
+    }
     private String userId;
     private String account;
     private String name;

@@ -7,6 +7,9 @@ import java.util.List;
 
 @Data
 public class Menu {
+    public String getType() {
+        return this.type;
+    }
     private Long menuId;
     private Long pid;
     private String code;
